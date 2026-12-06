@@ -27,3 +27,11 @@
 ## 2단계 서버 자료 이전
 
 Supabase notes 테이블의 RLS 및 anon/authenticated SELECT 차단을 SQL Editor에서 확인했다. Vercel 서버 환경변수 SUPABASE_URL, SUPABASE_SECRET_KEY를 설정한다. 화면은 /api/notes에서 가상 자료를 읽는다. 이 API는 아직 로그인 없이 접근 가능하며 실제 개인정보를 넣으면 안 된다. 배포 후 검증은 별도로 수행한다.
+
+### 검증 결과 및 재현 절차
+
+- 기존 main의 가상 메모 네 건과 Preview 화면의 제목 및 본문이 일치했다.
+- Preview f240589에서 /data.json은 404, /api/notes는 200, /aleph.json은 step 2 및 실제 커밋을 반환했다.
+- 브라우저 Network 응답 헤더에서 Content-Security-Policy와 X-Content-Type-Options: nosniff를 확인했다.
+- 최신 소스 검사: GitHub 최신 커밋의 파일에서 기존 가상 메모 본문을 검색하고, 로컬에서는 git grep -n -F로 각 원문을 검사한다. 배포에서는 /data.json 및 정적 결과물을 확인한다.
+- 남은 약점: /api/notes는 인증 없이 읽을 수 있다. 과거 공개 커밋과 이전 배포의 노출은 해결되지 않았다. 운영 배포와 심판 판정은 별도 확인이 필요하다.
