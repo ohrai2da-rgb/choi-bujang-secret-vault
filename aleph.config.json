@@ -1,7 +1,7 @@
 {
   "step": 2,
   "repoUrl": "https://github.com/ohrai2da-rgb/choi-bujang-secret-vault",
-  "publicAppUrl": "https://choi-bujang-secret-vault-8q3u859ou-ohrai2da-rgb.vercel.app",
+  "publicAppUrl": "https://choi-bujang-secret-vault-rose-delta.vercel.app",
   "sampleMarker": "SAMPLE_NOTE_1",
   "judgeIssuer": "https://aleph-judge-production.up.railway.app/defense/judge",
   "identityProvider": null,
