@@ -1,10 +1,14 @@
 {
-  "step": 2,
+  "step": 3,
   "repoUrl": "https://github.com/ohrai2da-rgb/choi-bujang-secret-vault",
   "publicAppUrl": "https://choi-bujang-secret-vault-rose-delta.vercel.app",
   "sampleMarker": "SAMPLE_NOTE_1",
   "judgeIssuer": "https://aleph-judge-production.up.railway.app/defense/judge",
-  "identityProvider": null,
+  "identityProvider": {
+    "issuer": "https://vydmrsibbsxlsenjjkdf.supabase.co/auth/v1",
+    "jwksUrl": "https://vydmrsibbsxlsenjjkdf.supabase.co/auth/v1/.well-known/jwks.json",
+    "audience": "authenticated"
+  },
   "allowedRoutes": [],
   "originalApiUrl": null,
   "restoreRoute": null
