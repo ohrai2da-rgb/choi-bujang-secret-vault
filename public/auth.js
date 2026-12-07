@@ -1,4 +1,4 @@
-import { createClient } from './supabase-sdk.js';
+const { createClient } = globalThis.supabase;
 import { url, publishableKey } from './auth-config.js';
 const client = createClient(url, publishableKey);
 const form = document.querySelector('#login');
