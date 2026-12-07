@@ -44,3 +44,12 @@ Supabase notes 테이블의 RLS 및 anon/authenticated SELECT 차단을 SQL Edit
 - 삭제 결과 및 계정 간 접근 제한은 별도 검증이 필요하다. Preview 비로그인 HTTP 요청은 Vercel 보호 기능의 302 응답으로 인해 API 자체의 인증 오류를 확인하지 못했다.
 - 운영 배포 후 npm run bundle로 실제 공개 API 인증 오류, 정적 자료 제거, 배포 식별 정보 및 보안 헤더를 확인한다. 자기 점검은 심판 판정이 아니다.
 - 기존 공개 이력과 이전 배포의 노출은 해결되지 않았다. 실제 개인정보는 저장하지 않는다.
+
+## 4단계 소유권 보호
+
+- 서버의 인증 사용자 ID 기반 소유권 필터를 유지한다.
+- A 가상 메모 4건, B 가상 메모 1건의 계정별 목록을 화면에서 확인했다.
+- authenticated에 SELECT, INSERT, UPDATE, DELETE 권한을 부여하고 anon 권한을 제거했다. RLS 정책 네 개에 auth.uid() = owner_id 조건을 적용했다. UPDATE는 USING 및 WITH CHECK 모두 적용했다.
+- SQL 모의 인증 조회에서 A 4건, B 1건 및 B의 타인 메모 0건을 확인했다. B 본인 UPDATE 1건을 롤백 방식으로 확인했다.
+- B 화면에서 테스트 메모 추가 및 삭제 후 기존 1건 보존을 확인했다. 화면 수정 중간 결과와 상세 API의 계정 간 거부, 소유권 변경 거부는 별도 검증이 필요하다.
+- service_role은 RLS를 우회하므로 서버 소유권 필터를 유지한다.
