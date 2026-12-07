@@ -24,8 +24,11 @@
     <h1>점령된 자료실</h1>
     <p>자료는 서버를 통해 불러옵니다. 아래 기록은 모두 실습을 위해 만든 가상 자료입니다.</p>
     <div class="notice">정적 파일에서 자료를 제거했습니다. 서버 API는 아직 로그인 없이 접근 가능합니다.</div>
+    <form id="login"><label>이메일 <input name="email" type="email" required autocomplete="username"></label> <label>비밀번호 <input name="password" type="password" required autocomplete="current-password"></label> <button>로그인</button></form>
+    <button id="logout" hidden>로그아웃</button><p id="auth-status" role="status"></p>
     <ul id="notes" aria-live="polite"><li>가상 자료를 불러오는 중입니다.</li></ul>
   </main>
+  <script type="module" src="/auth.js"></script>
   <script type="module">
     const list = document.querySelector('#notes');
     try {
