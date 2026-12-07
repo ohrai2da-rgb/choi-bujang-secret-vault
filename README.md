@@ -53,3 +53,13 @@ Supabase notes 테이블의 RLS 및 anon/authenticated SELECT 차단을 SQL Edit
 - SQL 모의 인증 조회에서 A 4건, B 1건 및 B의 타인 메모 0건을 확인했다. B 본인 UPDATE 1건을 롤백 방식으로 확인했다.
 - B 화면에서 테스트 메모 추가 및 삭제 후 기존 1건 보존을 확인했다. 화면 수정 중간 결과와 상세 API의 계정 간 거부, 소유권 변경 거부는 별도 검증이 필요하다.
 - service_role은 RLS를 우회하므로 서버 소유권 필터를 유지한다.
+
+
+## 5단계 — 자료 요청을 서버 한곳으로 모읍니다
+
+- 브라우저 메모 CRUD는 기존 Vercel API 경로를 유지한다.
+- public.notes의 PUBLIC, anon, authenticated 권한을 회수하고 service_role CRUD 권한을 유지했다.
+- 유효 권한 검사에서 anon 및 authenticated의 CRUD 권한은 모두 false, service_role은 모두 true였다.
+- 권한 회수 후 A 계정의 기존 메모 4건 조회를 확인했다.
+- 공개 소스의 서버 전용 키 패턴 검색 결과는 없었다. 로그인용 공개 키는 유지한다.
+- originalApiUrl 및 5단계 설정을 등록했다. 권한 회수 후 전체 CRUD 재검증과 운영 배포 검증은 별도로 진행한다.
