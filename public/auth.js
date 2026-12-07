@@ -1,6 +1,3 @@
-const { createClient } = globalThis.supabase;
-import { url, publishableKey } from './auth-config.js';
-const client = createClient(url, publishableKey);
 const form = document.querySelector('#login');
 const logout = document.querySelector('#logout');
 const status = document.querySelector('#auth-status');
@@ -45,28 +42,52 @@ async function loadNotes(session, current) {
     }));
   } catch { if (current === generation) list.textContent = '자료를 불러오지 못했습니다.'; }
 }
-client.auth.onAuthStateChange((_event, session) => {
-  const current = ++generation;
+const sessionKey='aleph-session-v2';
+let refreshTimer;
+function setSession(session) {
+  clearTimeout(refreshTimer);
+  const current=++generation;
   activeSession=session;
+  if(session) sessionStorage.setItem(sessionKey,JSON.stringify(session));
+  else sessionStorage.removeItem(sessionKey);
   editor.hidden=!session;
   if(!session) editor.reset();
   list.replaceChildren();
-  if (session) void loadNotes(session, current);
-  form.hidden = Boolean(session);
-  logout.hidden = !session;
-  status.textContent = session ? '로그인되었습니다.' : '로그아웃 상태입니다.';
-});
-form.addEventListener('submit', async event => {
-  event.preventDefault();
-  const email = form.elements.email.value;
-  const password = form.elements.password.value;
+  form.hidden=Boolean(session);
+  logout.hidden=!session;
+  status.textContent=session?'로그인되었습니다.':'로그아웃 상태입니다.';
+  if(session) {
+    void loadNotes(session,current);
+    refreshTimer=setTimeout(()=>void refresh(session,current),Math.max(1000,session.expires_at*1000-Date.now()-60000));
+  }
+}
+async function authRequest(payload,session) {
+  const response=await fetch('/api/auth',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',...(session?{Authorization:'Bearer '+session.access_token}:{})},body:JSON.stringify(payload)});
+  if(!response.ok) throw new Error('AUTH_FAILED');
+  return response.json();
+}
+async function refresh(session,current) {
   try {
-    const { error } = await client.auth.signInWithPassword({ email, password });
-    status.textContent = error ? '로그인 실패: 이메일 또는 비밀번호를 확인하세요.' : '로그인되었습니다.';
-  } catch { status.textContent = '로그인 연결에 실패했습니다.'; }
-  finally { form.elements.password.value = ''; }
+    const next=await authRequest({action:'refresh',refresh_token:session.refresh_token});
+    if(current===generation) setSession(next);
+  } catch {if(current===generation) setSession(null);}
+}
+form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const button=form.querySelector('button');
+  button.disabled=true;
+  try {setSession(await authRequest({action:'login',email:form.elements.email.value,password:form.elements.password.value}));}
+  catch {status.textContent='로그인 실패: 이메일 또는 비밀번호를 확인하세요.';}
+  finally {form.elements.password.value='';button.disabled=false;}
 });
-logout.addEventListener('click', async () => {
-  const { error } = await client.auth.signOut();
-  if (error) status.textContent = '로그아웃에 실패했습니다.';
+logout.addEventListener('click',async ()=>{
+  const session=activeSession;
+  setSession(null);
+  if(session) try {await authRequest({action:'logout'},session);}
+  catch {status.textContent='로컬 로그아웃 완료. 서버 세션 종료를 확인하지 못했습니다.';}
 });
+try {
+  const saved=JSON.parse(sessionStorage.getItem(sessionKey)||'null');
+  if(saved?.refresh_token) void refresh(saved,generation);
+  else setSession(null);
+} catch {setSession(null);}
