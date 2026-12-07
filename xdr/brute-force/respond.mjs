@@ -11,6 +11,14 @@ for (const alert of fixture.alerts) {
     action: result.action,
     confidence: result.confidence,
     reason: result.reason,
+    ...(result.action === 'block' ? {
+      simulatedRule: {
+        ruleId: 'xdr.brute-force.' + alert.id,
+        evidenceAlertId: alert.id,
+        startsAt: new Date(alert.timestamp).toISOString(),
+        expiresAt: new Date(Date.parse(alert.timestamp) + 30 * 60 * 1000).toISOString()
+      }
+    } : {}),
     response: result.action === 'block' ? 'simulated_block_candidate' : result.action === 'alert' ? 'review_required' : 'record_only'
   });
 }
