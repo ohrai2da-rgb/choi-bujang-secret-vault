@@ -22,9 +22,11 @@ export default async function handler(req,res) {
       result=id?await q.eq('id',id).maybeSingle():await q.order('created_at');
     } else if(req.method==='POST'||req.method==='PUT'){
       if((req.method==='PUT')!==Boolean(id)) return res.status(400).json({error:'INVALID_ROUTE'});
-      const {title,body}=req.body||{};
+      const {title,body,id:requestedId,owner_id,ownerId}=req.body||{};
+      if(req.method==='PUT' && (owner_id!==undefined || ownerId!==undefined)) return res.status(400).json({error:'OWNER_CHANGE_FORBIDDEN'});
+      if(req.method==='POST' && requestedId!==undefined && (typeof requestedId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestedId))) return res.status(400).json({error:'INVALID_ID'});
       if(typeof title!=='string'||!title.trim()||title.length>200||typeof body!=='string'||body.length>10000) return res.status(400).json({error:'INVALID_NOTE'});
-      result=req.method==='POST'?await table.insert({title,content:body,owner_id:identity.userId}).select(fields).single():await table.update({title,content:body}).eq('owner_id',identity.userId).eq('id',id).select(fields).maybeSingle();
+      result=req.method==='POST'?await table.insert({...(requestedId===undefined?{}:{id:requestedId}),title,content:body,owner_id:identity.userId}).select(fields).single():await table.update({title,content:body}).eq('owner_id',identity.userId).eq('id',id).select(fields).maybeSingle();
     } else if(req.method==='DELETE'&&id){
       result=await table.delete().eq('owner_id',identity.userId).eq('id',id).select('id').maybeSingle();
     } else return res.status(405).json({error:'METHOD_NOT_ALLOWED'});
