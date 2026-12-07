@@ -1,5 +1,5 @@
 export async function runAttackChecks(config) {
-  if (![1, 2].includes(config.step)) {
+  if (![1, 2, 3].includes(config.step)) {
     throw new Error('이 단계의 공격 점검을 구현해 주세요.');
   }
 
@@ -56,7 +56,7 @@ export async function runAttackChecks(config) {
 
   const validIdentity =
     identity.ok &&
-    metadata?.step === 2 &&
+    metadata?.step === config.step &&
     metadata?.repoUrl === config.repoUrl &&
     /^[a-f0-9]{40,64}$/i.test(metadata?.commit || '');
 
@@ -64,7 +64,7 @@ export async function runAttackChecks(config) {
   const csp = page.headers.get('content-security-policy');
   const nosniff = page.headers.get('x-content-type-options');
 
-  return [
+  const checks = [
     {
       attackId: 'public_data_removed',
       expected: '공개 data.json에 메모가 없어야 함',
@@ -81,4 +81,18 @@ export async function runAttackChecks(config) {
       observed: `CSP: ${csp ? '있음' : '없음'}, nosniff: ${nosniff === 'nosniff' ? '있음' : '없음'}`
     }
   ];
+  if (config.step === 3) {
+    const api = await get('/api/notes');
+    let payload = null;
+    try { payload = await api.json(); } catch {}
+    const denied = [401,403].includes(api.status) &&
+      (api.headers.get('content-type') || '').includes('application/json') &&
+      typeof payload?.error === 'string' && !Array.isArray(payload);
+    checks.push({
+      attackId: 'anonymous_api_denied',
+      expected: '비로그인 메모 요청에 JSON 인증 오류 반환',
+      observed: (denied ? '통과' : '실패') + ' (HTTP ' + api.status + ')'
+    });
+  }
+  return checks;
 }
