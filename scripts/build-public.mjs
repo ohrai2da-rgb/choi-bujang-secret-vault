@@ -20,3 +20,11 @@ if (!process.argv.includes('--local')) {
     `${JSON.stringify(identity, null, 2)}\n`, 'utf8');
   console.log('배포 저장소·커밋·주소를 public/aleph.json에 기록했습니다.');
 }
+
+const authUrl = process.env.SUPABASE_URL;
+const publicKey = process.env.SUPABASE_PUBLISHABLE_KEY;
+if (!process.argv.includes('--local')) {
+  if (!authUrl || !publicKey?.startsWith('sb_publishable_')) throw new Error('Missing public auth configuration');
+  await copyFile(resolve(root, 'node_modules/@supabase/supabase-js/dist/umd/supabase.js'), resolve(root, 'public/supabase-sdk.js'));
+  await writeFile(resolve(root, 'public/auth-config.js'), 'export const url = ' + JSON.stringify(authUrl) + ';\nexport const publishableKey = ' + JSON.stringify(publicKey) + ';\n');
+}
