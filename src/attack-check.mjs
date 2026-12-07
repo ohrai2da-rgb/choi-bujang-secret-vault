@@ -1,5 +1,5 @@
 export async function runAttackChecks(config) {
-  if (![1, 2, 3].includes(config.step)) {
+  if (![1, 2, 3, 4].includes(config.step)) {
     throw new Error('이 단계의 공격 점검을 구현해 주세요.');
   }
 
@@ -81,7 +81,7 @@ export async function runAttackChecks(config) {
       observed: `CSP: ${csp ? '있음' : '없음'}, nosniff: ${nosniff === 'nosniff' ? '있음' : '없음'}`
     }
   ];
-  if (config.step === 3) {
+  if (config.step >= 3) {
     const api = await get('/api/notes');
     let payload = null;
     try { payload = await api.json(); } catch {}
