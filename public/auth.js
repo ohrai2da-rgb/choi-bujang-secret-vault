@@ -4,7 +4,29 @@ const client = createClient(url, publishableKey);
 const form = document.querySelector('#login');
 const logout = document.querySelector('#logout');
 const status = document.querySelector('#auth-status');
+const list = document.querySelector('#notes');
+let generation = 0;
+async function loadNotes(session, current) {
+  try {
+    const response = await fetch('/api/notes', { headers: { Authorization: 'Bearer ' + session.access_token }, cache: 'no-store' });
+    if (!response.ok) throw new Error('자료를 읽을 수 없습니다.');
+    const data = await response.json();
+    if (current !== generation) return;
+    list.replaceChildren(...data.notes.map(note => {
+      const item = document.createElement('li');
+      const title = document.createElement('strong');
+      const body = document.createElement('span');
+      title.textContent = note.title;
+      body.textContent = note.content;
+      item.append(title, body);
+      return item;
+    }));
+  } catch { if (current === generation) list.textContent = '자료를 불러오지 못했습니다.'; }
+}
 client.auth.onAuthStateChange((_event, session) => {
+  const current = ++generation;
+  list.replaceChildren();
+  if (session) void loadNotes(session, current);
   form.hidden = Boolean(session);
   logout.hidden = !session;
   status.textContent = session ? '로그인되었습니다.' : '로그아웃 상태입니다.';
