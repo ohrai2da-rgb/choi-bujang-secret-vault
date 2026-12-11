@@ -1,5 +1,6 @@
+import { resourceFor } from './resource-policy.mjs';
 // 엔진 계약의 등록 상태와 가상 위험 신호만 사용합니다.
-export const RULE_IDS = Object.freeze(['device_registered', 'step_up_required']);
+export const RULE_IDS = Object.freeze(['device_registered', 'step_up_required', 'resource_scope']);
 
 export async function decide(request) {
   const respond = (decision, reasonCode, ruleIds) => ({
@@ -9,6 +10,9 @@ export async function decide(request) {
   });
   if (request.deviceRegistered !== true) {
     return respond('deny', 'device_not_registered', [RULE_IDS[0]]);
+  }
+  if (!resourceFor(request)) {
+    return respond('deny', 'resource_forbidden', [RULE_IDS[2]]);
   }
   const signals = request.signals;
   const unusual = signals?.source === 'judge_fixture'
@@ -21,5 +25,5 @@ export async function decide(request) {
   if (unusual && !verified) {
     return respond('step_up', 'step_up_required', [RULE_IDS[0], RULE_IDS[1]]);
   }
-  return respond('allow', 'approved', unusual ? [...RULE_IDS] : [RULE_IDS[0]]);
+  return respond('allow', 'approved', unusual ? [...RULE_IDS] : [RULE_IDS[0], RULE_IDS[2]]);
 }
