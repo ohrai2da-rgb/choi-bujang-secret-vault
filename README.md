@@ -69,3 +69,6 @@ Supabase notes 테이블의 RLS 및 anon/authenticated SELECT 차단을 SQL Edit
 
 ## 6단계 저장점 — 등록 기기 판정
 `src/decider.mjs`는 엔진이 확인한 `deviceRegistered === true`인 요청만 허용하며, 나머지는 `device_not_registered`로 거부합니다. `RULE_IDS`에는 `device_registered`를 등록했습니다. 학생 PC에서 `npm run decider:test` 실행 결과 등록 기기 정상 요청과 미등록 기기 가상 요청 모두 통과했습니다. 이는 로컬 가상 요청 시험이며 실제 엔진 접속 또는 심판 판정 증거가 아닙니다. 기존 자료실과 인증, 메모 API 및 XDR 결과는 유지합니다.
+
+## 7단계 저장점 — 복합 이상 접속 추가 확인
+등록 기기 규칙을 유지하고, 가상 복합 위험 신호에 `step_up_required` 규칙을 적용합니다. 지역 하나만으로 차단하지 않습니다. 학생 PC에서 `npm run fixture:7`의 정상 allow 및 복합 이상 step_up, `npm run decider:test`의 네 가지 판정이 모두 통과했습니다. 현재 실제 신호 출처는 none이며 실제 위치 탐지 및 재로그인 연동은 확인되지 않았습니다. 가상 추가 인증 결과는 운영 심판 증거가 아닙니다.
