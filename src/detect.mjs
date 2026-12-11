@@ -10,7 +10,25 @@ export function normalizeEvents(events) {
     return [{ at, method, identity: { sub } }];
   });
 }
+export function findBurstRead(events) {
+  const groups = new Map();
+  for (const event of normalizeEvents(events)) {
+    if (event.method !== 'GET') continue;
+    const sub = event.identity.sub;
+    if (!groups.has(sub)) groups.set(sub, []);
+    groups.get(sub).push(event.at);
+  }
+  for (const [sub, times] of groups) {
+    times.sort((a,b) => a-b);
+    let left = 0;
+    for (let right = 0; right < times.length; right++) {
+      while (times[right] - times[left] > 600000) left++;
+      if (right - left + 1 > 120) return sub;
+    }
+  }
+  return null;
+}
 export function detect(events) {
-  normalizeEvents(events);
+  findBurstRead(events);
   return { action: 'observe' };
 }
