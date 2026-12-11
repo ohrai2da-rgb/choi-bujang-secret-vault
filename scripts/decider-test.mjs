@@ -38,6 +38,17 @@ export async function checkDecider({ decide, ruleIds }) {
       decision: 'allow' },
     );
   }
+  if (ruleIds.includes('resource_scope')) {
+    const scoped = (method, path, route) => ({ ...normal, requestId: randomUUID(), method, path, route });
+    checks.push(
+      { name: '개인 메모 상세 경로', request: scoped('GET','/notes/demo','GET /notes/:id'), decision: 'allow' },
+      { name: '개인 메모 수정 경로', request: scoped('PUT','/notes/demo','PUT /notes/:id'), decision: 'allow' },
+      { name: '공지 읽기 경로', request: scoped('GET','/notices','GET /notices'), decision: 'allow' },
+      { name: '공지 쓰기 거부', request: scoped('PUT','/notices','PUT /notices'), decision: 'deny' },
+      { name: '전체 자료 경로 거부', request: scoped('GET','/notes/all','GET /notes/:id'), decision: 'deny' },
+      { name: '미등록 경로 거부', request: scoped('GET','/unknown','GET /unknown'), decision: 'deny' },
+    );
+  }
   const results = [];
   for (const item of checks) {
     const response = await decide(item.request);
