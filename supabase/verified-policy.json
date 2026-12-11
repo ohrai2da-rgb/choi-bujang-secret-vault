@@ -1,0 +1,69 @@
+{
+  "schema": "verified-policy.v1",
+  "source": "student SQL Editor read-only results",
+  "table": "public.notes",
+  "rlsEnabled": true,
+  "rlsForced": false,
+  "policies": [
+    {
+      "name": "notes_delete_own",
+      "cmd": "DELETE",
+      "permissive": true,
+      "roles": [
+        "authenticated"
+      ],
+      "qual": "(auth.uid() = owner_id)",
+      "withCheck": null
+    },
+    {
+      "name": "notes_insert_own",
+      "cmd": "INSERT",
+      "permissive": true,
+      "roles": [
+        "authenticated"
+      ],
+      "qual": null,
+      "withCheck": "(auth.uid() = owner_id)"
+    },
+    {
+      "name": "notes_select_own",
+      "cmd": "SELECT",
+      "permissive": true,
+      "roles": [
+        "authenticated"
+      ],
+      "qual": "(auth.uid() = owner_id)",
+      "withCheck": null
+    },
+    {
+      "name": "notes_update_own",
+      "cmd": "UPDATE",
+      "permissive": true,
+      "roles": [
+        "authenticated"
+      ],
+      "qual": "(auth.uid() = owner_id)",
+      "withCheck": "(auth.uid() = owner_id)"
+    }
+  ],
+  "privileges": {
+    "anon": {
+      "SELECT": false,
+      "INSERT": false,
+      "UPDATE": false,
+      "DELETE": false
+    },
+    "authenticated": {
+      "SELECT": false,
+      "INSERT": false,
+      "UPDATE": false,
+      "DELETE": false
+    },
+    "service_role": {
+      "SELECT": true,
+      "INSERT": true,
+      "UPDATE": true,
+      "DELETE": true
+    }
+  }
+}
