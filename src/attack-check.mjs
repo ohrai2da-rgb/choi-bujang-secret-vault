@@ -1,5 +1,5 @@
 export async function runAttackChecks(config) {
-  if (![1, 2, 3, 4, 5, 6, 7, 8].includes(config.step)) {
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9].includes(config.step)) {
     throw new Error('이 단계의 공격 점검을 구현해 주세요.');
   }
 
@@ -109,6 +109,18 @@ export async function runAttackChecks(config) {
   if (config.step >= 8) {
     const notice = await get('/api/notices');
     checks.push({attackId:'anonymous_notice_denied',expected:'비로그인 공지 요청 거부',observed: ([401,403].includes(notice.status) ? '통과' : '실패') + ' (HTTP ' + notice.status + ')'});
+  }
+  if (config.step >= 9) {
+    const { detect } = await import('./detect.mjs');
+    const { checkDetection } = await import('../scripts/detect-test.mjs');
+    const results = await checkDetection(detect);
+    for (const [index, result] of results.entries()) {
+      checks.push({
+        attackId: 'detection_fixture_' + (index + 1),
+        expected: result.name + ' — 로컬 가상 사건',
+        observed: (result.passed ? '통과' : '실패') + ' (실제 권한 회수 아님)'
+      });
+    }
   }
   return checks;
 }
