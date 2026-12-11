@@ -1,5 +1,5 @@
 export async function runAttackChecks(config) {
-  if (![1, 2, 3, 4, 5].includes(config.step)) {
+  if (![1, 2, 3, 4, 5, 6].includes(config.step)) {
     throw new Error('이 단계의 공격 점검을 구현해 주세요.');
   }
 
@@ -93,6 +93,18 @@ export async function runAttackChecks(config) {
       expected: '비로그인 메모 요청에 JSON 인증 오류 반환',
       observed: (denied ? '통과' : '실패') + ' (HTTP ' + api.status + ')'
     });
+  }
+  if (config.step === 6) {
+    const { decide, RULE_IDS } = await import('./decider.mjs');
+    const { checkDecider } = await import('../scripts/decider-test.mjs');
+    const results = await checkDecider({ decide, ruleIds: RULE_IDS });
+    for (const [index, result] of results.entries()) {
+      checks.push({
+        attackId: index === 0 ? 'registered_device_fixture' : 'unregistered_device_fixture',
+        expected: result.name + ' — 로컬 가상 요청',
+        observed: (result.passed ? '통과' : '실패') + ' (로컬 가상 요청, 실제 엔진 판정 아님)'
+      });
+    }
   }
   return checks;
 }
