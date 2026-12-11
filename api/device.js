@@ -18,7 +18,9 @@ export default async function handler(req, res) {
     const identity = await verify(req.headers.authorization);
     if (!identity || identity.kind !== 'student') return res.status(401).json({error:'UNAUTHORIZED'});
     const db = createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
-    const origin = new URL(config.publicAppUrl).origin;
+    const origin = process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_URL
+      ? new URL('https://' + process.env.VERCEL_URL).origin
+      : new URL(config.publicAppUrl).origin;
     const rpID = new URL(origin).hostname;
     const { action, challengeId, response } = req.body || {};
     if (action === 'registration-options') {
