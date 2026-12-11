@@ -66,3 +66,6 @@ Supabase notes 테이블의 RLS 및 anon/authenticated SELECT 차단을 SQL Edit
 
 ## 5단계 완결성 보완 (검증 전)
 브라우저 SDK 및 공개 키 설정 파일 생성을 제거하고 `/api/auth`에서 로그인·갱신·로그아웃을 처리합니다. 기존 `/api/notes` 소유권 검사는 유지합니다. `npm run build -- --local` 및 브라우저 로그인/로그아웃과 메모 CRUD를 검증해야 합니다. 실제 심판 판정은 아직 확인하지 않았습니다.
+
+## 6단계 저장점 — 등록 기기 판정
+`src/decider.mjs`는 엔진이 확인한 `deviceRegistered === true`인 요청만 허용하며, 나머지는 `device_not_registered`로 거부합니다. `RULE_IDS`에는 `device_registered`를 등록했습니다. 학생 PC에서 `npm run decider:test` 실행 결과 등록 기기 정상 요청과 미등록 기기 가상 요청 모두 통과했습니다. 이는 로컬 가상 요청 시험이며 실제 엔진 접속 또는 심판 판정 증거가 아닙니다. 기존 자료실과 인증, 메모 API 및 XDR 결과는 유지합니다.
