@@ -1,5 +1,5 @@
 export async function runAttackChecks(config) {
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(config.step)) {
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(config.step)) {
     throw new Error('이 단계의 공격 점검을 구현해 주세요.');
   }
 
@@ -125,6 +125,11 @@ export async function runAttackChecks(config) {
   if (config.step >= 10) {
     const response = await fetch(new URL('/api/restore', app), {method:'POST',headers:{'Content-Type':'application/json'},body:'{}',redirect:'error',signal:AbortSignal.timeout(10000)});
     checks.push({attackId:'anonymous_restore_denied',expected:'비로그인 복구 요청 거부',observed:(response.status===401?'통과':'실패')+' (HTTP '+response.status+')'});
+  }
+  if (config.step >= 12) {
+    const page = await get('/operations.html');
+    const html = await page.text();
+    checks.push({attackId:'operations_page',expected:'작전실 화면 HTTP 200 및 제목 확인',observed:(page.ok && html.includes('탈환 작전실')?'통과':'실패')+' (HTTP '+page.status+')'});
   }
   return checks;
 }
