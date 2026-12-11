@@ -1,3 +1,4 @@
+import { verifyDeviceSession } from '../src/device-session.mjs';
 import { createLoginVerifier } from '../src/verify-login.mjs';
 import config from '../aleph.config.json' with { type: 'json' };
 import { createClient } from '@supabase/supabase-js';
@@ -11,6 +12,7 @@ export default async function handler(req,res) {
     const identity=await verify(req.headers.authorization);
     if(!identity) return res.status(401).json({error:'UNAUTHORIZED'});
     const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+    if (!await verifyDeviceSession(db,identity.userId,req.headers.cookie)) return res.status(403).json({error:'DEVICE_APPROVAL_REQUIRED'});
     const id=req.query?.id;
     if(id!==undefined && (typeof id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))) return res.status(400).json({error:'INVALID_ID'});
     const table=db.from('notes');
