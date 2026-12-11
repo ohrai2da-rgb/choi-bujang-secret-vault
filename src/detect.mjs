@@ -29,6 +29,6 @@ export function findBurstRead(events) {
   return null;
 }
 export function detect(events) {
-  findBurstRead(events);
-  return { action: 'observe' };
+  const subject = findBurstRead(events);
+  return subject === null ? { action: 'observe' } : { action: 'propose_revocation', reasonCode: 'burst_read', subject };
 }
