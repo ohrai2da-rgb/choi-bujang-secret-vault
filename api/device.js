@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { generateRegistrationOptions, verifyRegistrationResponse } from '@simplewebauthn/server';
+import { generateRegistrationOptions, verifyRegistrationResponse, generateAuthenticationOptions, verifyAuthenticationResponse } from '@simplewebauthn/server';
 import { createLoginVerifier } from '../src/verify-login.mjs';
 import { issueChallenge, consumeChallenge } from '../src/device-challenge.mjs';
 import config from '../aleph.config.json' with { type: 'json' };
@@ -43,10 +43,50 @@ export default async function handler(req, res) {
       const {credential} = result.registrationInfo;
       const {data,error} = await db.from('aleph_device_approvals').insert({
         owner_id:identity.userId,credential_id:credential.id,
-        public_key:Buffer.from(credential.publicKey).toString('base64url'),status:'pending'
+        public_key:Buffer.from(credential.publicKey).toString('base64url'),status:'pending',sign_count:credential.counter
       }).select('id,status').single();
       if (error || !data) return res.status(409).json({error:'REGISTRATION_UNAVAILABLE'});
       return res.status(201).json(data);
+    }
+    if (action === 'status') {
+      const {data,error} = await db.from('aleph_device_approvals')
+        .select('id,status').eq('owner_id',identity.userId);
+      if (error) return res.status(503).json({error:'STATUS_UNAVAILABLE'});
+      return res.status(200).json({registrations:data});
+    }
+    if (action === 'authentication-options') {
+      const {data,error} = await db.from('aleph_device_approvals')
+        .select('credential_id').eq('owner_id',identity.userId).eq('status','approved');
+      if (error) return res.status(503).json({error:'STATUS_UNAVAILABLE'});
+      if (!data?.length) return res.status(403).json({error:'DEVICE_NOT_APPROVED'});
+      const request = await issueChallenge(db,identity.userId,'authentication');
+      const options = await generateAuthenticationOptions({rpID,
+        challenge:Buffer.from(request.challenge,'base64url'),
+        userVerification:'required',allowCredentials:data.map(d=>({id:d.credential_id}))});
+      return res.status(200).json({challengeId:request.id,options});
+    }
+    if (action === 'authentication-verify') {
+      const challenge = await consumeChallenge(db,identity.userId,'authentication',challengeId);
+      if (!challenge || typeof response?.id !== 'string') return res.status(400).json({error:'INVALID_CHALLENGE'});
+      const {data:device,error} = await db.from('aleph_device_approvals')
+        .select('id,credential_id,public_key,sign_count').eq('owner_id',identity.userId)
+        .eq('credential_id',response.id).eq('status','approved').maybeSingle();
+      if (error) return res.status(503).json({error:'STATUS_UNAVAILABLE'});
+      if (!device) return res.status(403).json({error:'DEVICE_NOT_APPROVED'});
+      let result;
+      try {
+        result = await verifyAuthenticationResponse({response,expectedChallenge:challenge,
+          expectedOrigin:origin,expectedRPID:rpID,requireUserVerification:true,
+          credential:{id:device.credential_id,publicKey:Buffer.from(device.public_key,'base64url'),
+            counter:Number(device.sign_count)}});
+      } catch { return res.status(403).json({error:'AUTHENTICATION_REJECTED'}); }
+      if (!result.verified) return res.status(403).json({error:'AUTHENTICATION_REJECTED'});
+      const updated = await db.from('aleph_device_approvals')
+        .update({sign_count:result.authenticationInfo.newCounter}).eq('id',device.id)
+        .eq('owner_id',identity.userId).eq('status','approved').eq('sign_count',device.sign_count)
+        .select('id').maybeSingle();
+      if (updated.error || !updated.data) return res.status(403).json({error:'AUTHENTICATION_REJECTED'});
+      return res.status(200).json({verified:true});
     }
     return res.status(400).json({error:'INVALID_ACTION'});
   } catch { return res.status(500).json({error:'SERVER_ERROR'}); }
