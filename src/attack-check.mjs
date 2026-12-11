@@ -114,13 +114,13 @@ export async function runAttackChecks(config) {
     const { detect } = await import('./detect.mjs');
     const { checkDetection } = await import('../scripts/detect-test.mjs');
     const results = await checkDetection(detect);
-    for (const [index, result] of results.entries()) {
-      checks.push({
-        attackId: 'detection_fixture_' + (index + 1),
-        expected: result.name + ' — 로컬 가상 사건',
-        observed: (result.passed ? '통과' : '실패') + ' (실제 권한 회수 아님)'
-      });
-    }
+    checks.push({
+      attackId: 'detection_fixtures',
+      expected: '탐지기 가상 사건 시험 6개 모두 통과',
+      observed: results.filter(result => result.passed).length + '/' + results.length + ' — ' +
+        results.map(result => result.name + ': ' + (result.passed ? '통과' : '실패')).join('; ') +
+        ' (실제 권한 회수 아님)'
+    });
   }
   return checks;
 }
