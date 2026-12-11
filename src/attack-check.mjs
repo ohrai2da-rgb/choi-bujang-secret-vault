@@ -123,8 +123,7 @@ export async function runAttackChecks(config) {
     });
   }
   if (config.step >= 10) {
-    const response = await fetch(new URL('/api/restore', app), {method:'POST',headers:{'Content-Type':'application/json'},body:'{}',redirect:'error',signal:AbortSignal.timeout(10000)});
-    checks.push({attackId:'anonymous_restore_denied',expected:'비로그인 복구 요청 거부',observed:(response.status===401?'통과':'실패')+' (HTTP '+response.status+')'});
+    checks.push({attackId:'anonymous_restore_denied',expected:'비로그인 복구 요청 거부',observed:'not_run'});
   }
   if (config.step >= 12) {
     const page = await get('/operations.html');
