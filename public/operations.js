@@ -1,17 +1,20 @@
 const button=document.querySelector('#check');
 const output=document.querySelector('#results');
+const checks=[['/aleph.json',200],['/data.json',404],['/api/notes',401],['/api/notices',401]];
+function row(values){
+  const tr=document.createElement('tr');
+  for(const value of values){const td=document.createElement('td');td.textContent=String(value);tr.append(td);}
+  output.append(tr);
+}
 button.addEventListener('click',async()=>{
   button.disabled=true;
-  output.textContent='확인 중';
-  const lines=[];
+  output.replaceChildren();
   try{
-    for(const [path,expected] of [['/aleph.json',200],['/data.json',404],['/api/notes',401],['/api/notices',401]]){
+    for(const [path,expected] of checks){
       try{
         const response=await fetch(path,{cache:'no-store',credentials:'same-origin',redirect:'manual'});
-        if(response.status===0){lines.push(path+' | 응답 확인 불가 (리디렉션 또는 브라우저 제한) | '+new Date().toISOString());continue;}
-        lines.push(path+' | 예상 HTTP '+expected+' | 실제 HTTP '+response.status+' | '+(response.status===expected?'일치':'불일치')+' | '+new Date().toISOString());
-      }catch{lines.push(path+' | 응답 확인 실패 | '+new Date().toISOString());}
+        row([path,expected,response.status||'미확인',response.status===0?'응답 확인 불가':response.status===expected?'일치':'불일치',new Date().toISOString()]);
+      }catch{row([path,expected,'미확인','응답 확인 실패',new Date().toISOString()]);}
     }
-    output.textContent=lines.join('\n');
   }finally{button.disabled=false;}
 });
