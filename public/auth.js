@@ -8,6 +8,24 @@ const editor = document.createElement('form');
 editor.hidden = true;
 editor.innerHTML = '<h2>메모 추가</h2><label>제목 <input name="title" required maxlength="200"></label><label>내용 <textarea name="body" maxlength="10000"></textarea></label><button>추가</button>';
 list.before(editor);
+const restoreButton=document.createElement('button');
+restoreButton.type='button';
+restoreButton.textContent='복구 시험용 메모 복구';
+restoreButton.hidden=true;
+editor.after(restoreButton);
+restoreButton.onclick=async()=>{
+  const session=activeSession,current=generation;
+  if(!session)return;
+  restoreButton.disabled=true;
+  try{
+    const response=await fetch('/api/restore',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({id:'f4dbe1fe-4909-4e3a-a526-8bea32838042'})});
+    const result=await response.json();
+    if(current!==generation)return;
+    status.textContent='복구 응답: HTTP '+response.status+' '+(result.error||'복구 완료');
+    if(response.ok)await loadNotes(session,current);
+  }catch{if(current===generation)status.textContent='복구 요청 실패';}
+  finally{restoreButton.disabled=false;}
+};
 async function mutate(method,id,payload) {
   const session=activeSession;
   if(!session) return;
@@ -51,6 +69,7 @@ function setSession(session) {
   if(session) sessionStorage.setItem(sessionKey,JSON.stringify(session));
   else sessionStorage.removeItem(sessionKey);
   editor.hidden=!session;
+  restoreButton.hidden=!session;
   if(!session) editor.reset();
   list.replaceChildren();
   form.hidden=Boolean(session);
