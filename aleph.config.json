@@ -1,5 +1,5 @@
 {
-  "step": 9,
+  "step": 10,
   "repoUrl": "https://github.com/ohrai2da-rgb/choi-bujang-secret-vault",
   "publicAppUrl": "https://choi-bujang-secret-vault-rose-delta.vercel.app",
   "sampleMarker": "SAMPLE_NOTE_1",
@@ -15,5 +15,5 @@
     "/api/notices"
   ],
   "originalApiUrl": "https://vydmrsibbsxlsenjjkdf.supabase.co/rest/v1/notes",
-  "restoreRoute": null
+  "restoreRoute": "/api/restore"
 }
