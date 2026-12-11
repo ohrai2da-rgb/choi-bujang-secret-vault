@@ -4,6 +4,17 @@ const status = document.querySelector('#auth-status');
 const list = document.querySelector('#notes');
 let generation = 0;
 let activeSession = null;
+let deviceVerified = false;
+let deviceTimer;
+const deviceStatus=document.querySelector('#device-status');
+const devicePanel=document.createElement('section');
+devicePanel.hidden=true;
+devicePanel.innerHTML='<p>승인된 인증기로 확인해야 자료를 열 수 있습니다.</p><button type="button" data-action="register">기기 등록 요청</button> <button type="button" data-action="authenticate">승인 기기 인증</button><p>오프라인에서는 보호 자료를 열 수 없습니다.</p>';
+list.before(devicePanel);
+function lockDevice(){clearTimeout(deviceTimer);deviceVerified=false;editor.hidden=true;restoreButton.hidden=true;list.replaceChildren();devicePanel.hidden=!activeSession;deviceStatus.textContent='기기 승인 상태: 인증 필요';}
+const decode64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function deviceRequest(session,payload){const r=await fetch('/api/device',{method:'POST',cache:'no-store',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await r.json();if(!r.ok)throw new Error(data.error||'DEVICE_ERROR');return data;}
+devicePanel.addEventListener('click',async e=>{const action=e.target.dataset.action;if(!action||!activeSession)return;const session=activeSession,current=generation;const buttons=devicePanel.querySelectorAll('button');buttons.forEach(b=>b.disabled=true);try{const registration=action==='register';const prefix=registration?'registration':'authentication';const {challengeId,options}=await deviceRequest(session,{action:prefix+'-options'});options.challenge=decode64(options.challenge);if(registration){options.user.id=decode64(options.user.id);options.excludeCredentials=(options.excludeCredentials||[]).map(x=>({...x,id:decode64(x.id)}));}else{options.allowCredentials=(options.allowCredentials||[]).map(x=>({...x,id:decode64(x.id)}));}const credential=await (registration?navigator.credentials.create({publicKey:options}):navigator.credentials.get({publicKey:options}));if(!credential||typeof credential.toJSON!=='function')throw new Error('BROWSER_NOT_SUPPORTED');const result=await deviceRequest(session,{action:prefix+'-verify',challengeId,response:credential.toJSON()});if(current!==generation)return;if(registration){deviceStatus.textContent='기기 승인 상태: 관리자 승인 대기';}else if(result.verified===true){deviceVerified=true;devicePanel.hidden=true;editor.hidden=false;restoreButton.hidden=false;deviceStatus.textContent='기기 승인 상태: 서버 인증 완료';deviceTimer=setTimeout(lockDevice,900000);await loadNotes(session,current);}}catch(err){if(current===generation)deviceStatus.textContent='기기 확인 실패: '+(err.message==='DEVICE_NOT_APPROVED'?'관리자 승인 필요': '인증 요청을 확인하세요.');}finally{buttons.forEach(b=>b.disabled=false);}});
 const editor = document.createElement('form');
 editor.hidden = true;
 editor.innerHTML = '<h2>메모 추가</h2><label>제목 <input name="title" required maxlength="200"></label><label>내용 <textarea name="body" maxlength="10000"></textarea></label><button>추가</button>';
@@ -15,7 +26,7 @@ restoreButton.hidden=true;
 editor.after(restoreButton);
 restoreButton.onclick=async()=>{
   const session=activeSession,current=generation;
-  if(!session)return;
+  if(!session||!deviceVerified)return;
   restoreButton.disabled=true;
   try{
     const response=await fetch('/api/restore',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({id:'f4dbe1fe-4909-4e3a-a526-8bea32838042'})});
@@ -28,7 +39,7 @@ restoreButton.onclick=async()=>{
 };
 async function mutate(method,id,payload) {
   const session=activeSession;
-  if(!session) return;
+  if(!session||!deviceVerified) return;
   const current=generation;
   try {
     const response=await fetch('/api/notes'+(id?'/'+encodeURIComponent(id):''),{method,headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:payload?JSON.stringify(payload):undefined});
@@ -40,9 +51,10 @@ editor.addEventListener('submit',async e=>{e.preventDefault();if(await mutate('P
 async function loadNotes(session, current) {
   try {
     const response = await fetch('/api/notes', { headers: { Authorization: 'Bearer ' + session.access_token }, cache: 'no-store' });
+    if(response.status===403 && current===generation){lockDevice();return;}
     if (!response.ok) throw new Error('자료를 읽을 수 없습니다.');
     const data = await response.json();
-    if (current !== generation) return;
+    if (current !== generation || !deviceVerified) return;
     list.replaceChildren(...data.map(note => {
       const item = document.createElement('li');
       const title = document.createElement('strong');
@@ -66,17 +78,15 @@ function setSession(session) {
   clearTimeout(refreshTimer);
   const current=++generation;
   activeSession=session;
-  if(session) sessionStorage.setItem(sessionKey,JSON.stringify(session));
-  else sessionStorage.removeItem(sessionKey);
-  editor.hidden=!session;
-  restoreButton.hidden=!session;
+  sessionStorage.removeItem(sessionKey);
+  lockDevice();
   if(!session) editor.reset();
   list.replaceChildren();
   form.hidden=Boolean(session);
   logout.hidden=!session;
   status.textContent=session?'로그인되었습니다.':'로그아웃 상태입니다.';
   if(session) {
-    void loadNotes(session,current);
+    devicePanel.hidden=false;
     refreshTimer=setTimeout(()=>void refresh(session,current),Math.max(1000,session.expires_at*1000-Date.now()-60000));
   }
 }
@@ -105,8 +115,4 @@ logout.addEventListener('click',async ()=>{
   if(session) try {await authRequest({action:'logout'},session);}
   catch {status.textContent='로컬 로그아웃 완료. 서버 세션 종료를 확인하지 못했습니다.';}
 });
-try {
-  const saved=JSON.parse(sessionStorage.getItem(sessionKey)||'null');
-  if(saved?.refresh_token) void refresh(saved,generation);
-  else setSession(null);
-} catch {setSession(null);}
+setSession(null);

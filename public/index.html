@@ -3,6 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+  <meta name="theme-color" content="#101a28">
+  <link rel="icon" href="/app-icon.svg" type="image/svg+xml">
   <title>BYTE BACK | 점령된 자료실</title>
   <style>
     :root { color-scheme: dark; font-family: system-ui, sans-serif; }
@@ -20,10 +23,11 @@
 </head>
 <body>
   <main>
-    <div class="eyebrow">BYTE BACK · 3단계 로그인</div>
+    <div class="eyebrow">BYTE BACK · 접속 앱</div>
     <h1>점령된 자료실</h1>
     <p>자료는 서버를 통해 불러옵니다. 아래 기록은 모두 실습을 위해 만든 가상 자료입니다.</p>
     <div class="notice">로그인한 사용자만 자료를 읽을 수 있습니다.</div>
+    <p id="device-status" role="status">기기 승인 상태: 서버 확인 필요</p>
     <form id="login"><label>이메일 <input name="email" type="email" required autocomplete="username"></label> <label>비밀번호 <input name="password" type="password" required autocomplete="current-password"></label> <button>로그인</button></form>
     <button id="logout" hidden>로그아웃</button><p id="auth-status" role="status"></p>
     <ul id="notes" aria-live="polite"></ul>

@@ -1,3 +1,4 @@
+import { verifyDeviceSession } from '../src/device-session.mjs';
 import { createHash } from 'node:crypto';
 import { createLoginVerifier } from '../src/verify-login.mjs';
 import config from '../aleph.config.json' with { type: 'json' };
@@ -17,6 +18,7 @@ export default async function handler(req,res) {
     if(identity.kind!=='student') return res.status(403).json({error:'FORBIDDEN'});
     if(req.body?.id!==target) return res.status(400).json({error:'INVALID_TARGET'});
     const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+    if (!await verifyDeviceSession(db,identity.userId,req.headers.cookie)) return res.status(403).json({error:'DEVICE_APPROVAL_REQUIRED'});
     const {data:b,error}=await db.from('aleph_restore_backup').select('id,owner_id,title,content,content_sha256,created_at').eq('id',target).eq('owner_id',identity.userId).maybeSingle();
     if(error) return res.status(502).json({error:'BACKUP_UNAVAILABLE'});
     if(!b) return res.status(403).json({error:'FORBIDDEN'});
