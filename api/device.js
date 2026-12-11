@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { generateRegistrationOptions, verifyRegistrationResponse, generateAuthenticationOptions, verifyAuthenticationResponse } from '@simplewebauthn/server';
 import { createLoginVerifier } from '../src/verify-login.mjs';
 import { issueChallenge, consumeChallenge } from '../src/device-challenge.mjs';
+import { issueDeviceSession } from '../src/device-session.mjs';
 import config from '../aleph.config.json' with { type: 'json' };
 
 let verify;
@@ -86,6 +87,8 @@ export default async function handler(req, res) {
         .eq('owner_id',identity.userId).eq('status','approved').eq('sign_count',device.sign_count)
         .select('id').maybeSingle();
       if (updated.error || !updated.data) return res.status(403).json({error:'AUTHENTICATION_REJECTED'});
+      const cookie = await issueDeviceSession(db,identity.userId,device.id);
+      res.setHeader('Set-Cookie',cookie);
       return res.status(200).json({verified:true});
     }
     return res.status(400).json({error:'INVALID_ACTION'});
