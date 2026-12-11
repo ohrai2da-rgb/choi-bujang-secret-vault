@@ -22,9 +22,15 @@ export default async function handler(req,res) {
     if(!b) return res.status(403).json({error:'FORBIDDEN'});
     const digest=createHash('sha256').update(b.content,'utf8').digest('hex');
     if(digest!==expected||digest!==b.content_sha256) return res.status(409).json({error:'BACKUP_INTEGRITY'});
-    const result=await db.from('notes').insert({id:b.id,owner_id:b.owner_id,title:b.title,content:b.content,created_at:b.created_at});
+    const existing=await db.from('notes').select('id,owner_id,title,content').eq('id',target).eq('owner_id',identity.userId).maybeSingle();
+    if(existing.error) return res.status(502).json({error:'RESTORE_FAILED'});
+    if(existing.data && existing.data.title===b.title && existing.data.content===b.content) return res.status(409).json({error:'ALREADY_EXISTS'});
+    const result=existing.data
+      ? await db.from('notes').update({title:b.title,content:b.content}).eq('id',target).eq('owner_id',identity.userId).select('id,owner_id,content').single()
+      : await db.from('notes').insert({id:b.id,owner_id:b.owner_id,title:b.title,content:b.content,created_at:b.created_at}).select('id,owner_id,content').single();
     if(result.error?.code==='23505') return res.status(409).json({error:'ALREADY_EXISTS'});
     if(result.error) return res.status(502).json({error:'RESTORE_FAILED'});
-    return res.status(201).json({id:b.id,content_sha256:digest});
+    if(result.data?.id!==b.id || result.data?.owner_id!==b.owner_id || typeof result.data?.content!=='string' || createHash('sha256').update(result.data.content,'utf8').digest('hex')!==digest) return res.status(409).json({error:'RESTORE_MISMATCH'});
+    return res.status(existing.data?200:201).json({id:b.id,content_sha256:digest});
   } catch {return res.status(500).json({error:'SERVER_ERROR'});}
 }
