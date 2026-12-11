@@ -1,5 +1,5 @@
 export async function runAttackChecks(config) {
-  if (![1, 2, 3, 4, 5, 6, 7].includes(config.step)) {
+  if (![1, 2, 3, 4, 5, 6, 7, 8].includes(config.step)) {
     throw new Error('이 단계의 공격 점검을 구현해 주세요.');
   }
 
@@ -100,11 +100,15 @@ export async function runAttackChecks(config) {
     const results = await checkDecider({ decide, ruleIds: RULE_IDS });
     for (const [index, result] of results.entries()) {
       checks.push({
-        attackId: ['registered_device_fixture', 'unregistered_device_fixture', 'step_up_required_fixture', 'step_up_verified_fixture'][index],
+        attackId: ['registered_device_fixture', 'unregistered_device_fixture', 'step_up_required_fixture', 'step_up_verified_fixture', 'personal_read_fixture', 'personal_write_fixture', 'notice_read_fixture', 'notice_write_denied_fixture', 'all_notes_denied_fixture', 'unknown_route_denied_fixture'][index],
         expected: result.name + ' — 로컬 가상 요청',
         observed: (result.passed ? '통과' : '실패') + ' (로컬 가상 요청, 실제 엔진 판정 아님)'
       });
     }
+  }
+  if (config.step >= 8) {
+    const notice = await get('/api/notices');
+    checks.push({attackId:'anonymous_notice_denied',expected:'비로그인 공지 요청 거부',observed: ([401,403].includes(notice.status) ? '통과' : '실패') + ' (HTTP ' + notice.status + ')'});
   }
   return checks;
 }
