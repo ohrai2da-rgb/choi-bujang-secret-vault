@@ -121,3 +121,14 @@ Node.js 22 이상에서 저장소를 복제하고 해당 저장점을 checkout�
 - 기존 감사 로그 보존: 전체 78건
 - 비밀값 패턴 검출: 0건
 - 실제 ZTNA 운영 엔진 차단 미연동
+
+## XDR-04 persistence
+- MITRE ATT&CK T1543 / T1053 / T1547
+- 가상 경보 24건: block 8, alert 8, record 8
+- 정상 이벤트 오차단: 0건
+- 외부 의존성: 0건
+- 가상 격리 후보 만료 시간: 30분
+- 기존 감사 로그 포함: 102건
+- 비밀값 패턴 검출: 0건
+- 실제 ZTNA 운영 엔진 격리 미연동
+- 재실행: npm run xdr:run -- persistence
