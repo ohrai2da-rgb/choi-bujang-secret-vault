@@ -143,3 +143,14 @@ Node.js 22 이상에서 저장소를 복제하고 해당 저장점을 checkout�
 - 비밀값 패턴 검출: 0건
 - 실제 ZTNA 운영 엔진 세션 회수 미연동
 - 재실행: npm run xdr:run -- privilege
+
+## XDR-06 exfiltration
+- MITRE ATT&CK T1041 / T1048
+- 가상 경보 30건: block 10, alert 10, record 10
+- 정상 이벤트 오차단: 0건
+- 외부 의존성 패턴 검출: 0건
+- 가상 차단 후보 만료 시간: 30분
+- 전체 감사 로그: 158건
+- 비밀값 패턴 검출: 0건
+- 실제 ZTNA 운영 엔진 목적지 차단 미연동
+- 재실행: npm run xdr:run -- exfiltration
