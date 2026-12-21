@@ -23,11 +23,11 @@ function createPcTrendPanel(api) {
     return e;
   };
   const root = make('section');
-  const button = make('button', '추이 측정 추가', 'btn');
+  const button = make('button', '다시 조회', 'btn');
   button.type = 'button';
   const status = make('p', '아직 측정하지 않았습니다.');
   status.setAttribute('role', 'status');
-  const cards = make('div', undefined, 'pc-metrics');
+  const cards = make('div', undefined, 'grid-2');
   const graph = make('div');
   const history = make('div');
   const records = [];
@@ -68,13 +68,13 @@ function createPcTrendPanel(api) {
     cards.replaceChildren();
     keys.forEach((k,i)=>{
       const m = record?.metrics[k] || {v:null,text:'확인 불가',note:message};
-      const a = make('article',undefined,'pc-metric');
+      const a = make('article',undefined,'card');
       a.dataset.state = m.v===null?'unavailable':'measured';
-      a.append(make('h4',titles[i]),make('p',m.text,'pc-value'),make('p',m.note,'muted'));
+      a.append(make('h4',titles[i]),make('h2',m.text,'pc-value'),make('p',m.note,'muted'));
       if (record) a.append(make('p','측정: '+time(record.at),'muted'));
       const prev = records.at(-2)?.metrics[k];
       if (record && m.v!==null && prev?.v!=null) {
-        const delta=m.v-prev.v;
+        const delta=Number((m.v-prev.v).toFixed(1));
         a.append(make('p','직전 대비 '+(delta>0?'+':'')+delta.toFixed(1)+(k==='firewall'?'개':'%p')));
       }
       cards.append(a);
@@ -96,14 +96,14 @@ function createPcTrendPanel(api) {
         if(text!==undefined)e.textContent=text;
         svg.append(e);
       };
-      const start=records[0].at,end=records.at(-1).at;
-      const x=r=>48+530*(r.at-start)/Math.max(1,end-start);
+      el('rect',{x:0,y:0,width:600,height:210,rx:12,fill:'#101e30'}); const start=records[0].at,end=records.at(-1).at;
+      el('text',{x:48,y:198,fill:'#cbd5e1','font-size':9},time(start)); el('text',{x:578,y:198,fill:'#cbd5e1','font-size':9,'text-anchor':'end'},time(end)); const x=r=>48+530*(r.at-start)/Math.max(1,end-start);
       const y=v=>175-v*1.5;
       for(const v of [0,25,50,75,100]){
-        el('line',{x1:48,x2:578,y1:y(v),y2:y(v),stroke:'currentColor','stroke-opacity':0.2});
-        el('text',{x:40,y:y(v)+4,'text-anchor':'end',fill:'currentColor','font-size':11},v+'%');
+        el('line',{x1:48,x2:578,y1:y(v),y2:y(v),stroke:'#94a3b8','stroke-opacity':0.3});
+        el('text',{x:40,y:y(v)+4,'text-anchor':'end',fill:'#cbd5e1','font-size':11},v+'%');
       }
-      for(const [k,color] of [['cpu','#0284c7'],['memory','#d97706']]){
+      for(const [k,color] of [['cpu','#38bdf8'],['memory','#fbbf24']]){
         let prev=null;
         for(const r of records){
           const v=r.metrics[k].v;
@@ -122,7 +122,7 @@ function createPcTrendPanel(api) {
   }
   button.addEventListener('click',async()=>{
     if(button.disabled)return;
-    button.disabled=true;
+    button.disabled=true; button.textContent='조회 중...'; button.setAttribute('aria-busy','true'); status.className='state state-loading';
     status.textContent='실측 조회 중';
     show(null,'조회 중');
     try{
@@ -137,13 +137,13 @@ function createPcTrendPanel(api) {
       securityPanel.update(d,result.meta?.mode);
       if(records.length>60)records.shift();
       status.textContent='실측 '+time(at)+' · '+(keys.some(k=>record.metrics[k].v===null)?'부분 조회':'4개 항목 조회 성공')+' · 보안 안전 판정 아님';
-      show(record);
+      status.className='state state-empty'; show(record);
       draw();
     }catch(e){
-      status.textContent='이번 조회 확인 불가: '+e.message;
-      securityPanel.fail(e.message);
-      show(null,e.message);
-    }finally{button.disabled=false;}
+      status.className='state state-error'; status.textContent='이번 조회 확인 불가: '+e.message+' / 다시 조회하세요.';
+      securityPanel.fail(e.message+' / 다시 조회하거나 담당자에게 문의하세요.');
+      show(null,e.message+' / 다시 조회하세요. 계속 실패하면 담당자에게 문의하세요.');
+    }finally{button.disabled=false; button.textContent='다시 조회'; button.setAttribute('aria-busy','false');}
   });
   root.append(make('h3','PC 상태 변화 추이 · 학생 구현'),make('p','기존 제공 API를 활용한 수동 실측 비교입니다.'),button,status,cards,graph,history,make('p','기록은 현재 브라우저 탭에만 저장되며 새로고침하면 초기화됩니다.'));
   root.append(securityPanel.root);
@@ -178,7 +178,7 @@ function createLocalSecurityPanel() {
   const status = make('p','아직 조회하지 않았습니다.');
   status.setAttribute('role','status');
   const connection = make('p','SDP 연결 상태: 확인 불가');
-  const cards = make('div');
+  const cards = make('div',undefined,'grid-2');
   const filter = make('select');
   filter.setAttribute('aria-label','보안 상태 기록 필터');
   const history = make('div');
@@ -201,8 +201,8 @@ function createLocalSecurityPanel() {
     filter.append(option);
   }
   function addCard(title,value,note,at){
-    const a=make('article',undefined,'pc-metric');
-    a.append(make('h4',title),make('p',value,'pc-value'),make('p',note,'muted'));
+    const a=make('article',undefined,'card');
+    a.append(make('h4',title),make('h2',value,'pc-value'),make('p',note,'muted'));
     if(at)a.append(make('p','측정: '+time(at),'muted'));
     cards.append(a);
   }
@@ -215,7 +215,7 @@ function createLocalSecurityPanel() {
     const rows=records.filter(r=>filter.value==='전체'||r.kind===filter.value);
     if(!rows.length)history.append(make('p','해당 기록이 없습니다.'));
     for(const r of rows){
-      history.append(make('p',time(r.at)+' | '+r.kind+' | '+r.text));
+      const entry=make('article',undefined,'event'); entry.append(make('p',time(r.at),'muted'),make('strong',r.kind),make('p',r.text)); history.append(entry);
     }
   }
   function update(data,mode){
