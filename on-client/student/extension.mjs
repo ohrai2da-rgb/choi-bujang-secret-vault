@@ -15,6 +15,7 @@ function createStage22StudentView() {
 
 
 function createPcTrendPanel(api) {
+  const securityPanel = createLocalSecurityPanel();
   const make = (tag, text, cls) => {
     const e = document.createElement(tag);
     if (text !== undefined) e.textContent = text;
@@ -133,16 +134,19 @@ function createPcTrendPanel(api) {
       if(records.length&&at<=records.at(-1).at)throw Error('새 측정값 확인 불가');
       const record={at,metrics:Object.fromEntries(keys.map(k=>[k,metric(k,d.metrics?.[k])]))};
       records.push(record);
+      securityPanel.update(d,result.meta?.mode);
       if(records.length>60)records.shift();
       status.textContent='실측 '+time(at)+' · '+(keys.some(k=>record.metrics[k].v===null)?'부분 조회':'4개 항목 조회 성공')+' · 보안 안전 판정 아님';
       show(record);
       draw();
     }catch(e){
       status.textContent='이번 조회 확인 불가: '+e.message;
+      securityPanel.fail(e.message);
       show(null,e.message);
     }finally{button.disabled=false;}
   });
   root.append(make('h3','PC 상태 변화 추이 · 학생 구현'),make('p','기존 제공 API를 활용한 수동 실측 비교입니다.'),button,status,cards,graph,history,make('p','기록은 현재 브라우저 탭에만 저장되며 새로고침하면 초기화됩니다.'));
+  root.append(securityPanel.root);
   show(null,'아직 측정하지 않음');
   draw();
   return root;
@@ -162,4 +166,125 @@ export function createStudentView(options = {}) {
       return output;
     }
   };
+}
+function createLocalSecurityPanel() {
+  const make = (tag, text, cls) => {
+    const e = document.createElement(tag);
+    if (text !== undefined) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  };
+  const root = make('section');
+  const status = make('p','아직 조회하지 않았습니다.');
+  status.setAttribute('role','status');
+  const connection = make('p','SDP 연결 상태: 확인 불가');
+  const cards = make('div');
+  const filter = make('select');
+  filter.setAttribute('aria-label','보안 상태 기록 필터');
+  const history = make('div');
+  const records = [];
+  let previous = null;
+  const names = ['Domain','Private','Public'];
+  const time = t => new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false})+' KST';
+  const count = n => Number.isSafeInteger(n) && n >= 0;
+  const reasons = {
+    permission_denied:'읽기 권한 부족',
+    unsupported:'지원하지 않는 운영체제',
+    timeout:'조회 시간 초과',
+    query_failed:'조회 실패',
+    invalid_response:'응답 형식 오류'
+  };
+  const reason = m => reasons[m?.reason] || '응답 또는 조회값 확인 불가';
+  for(const name of ['전체','조회','주의','확인 불가']){
+    const option=make('option',name);
+    option.value=name;
+    filter.append(option);
+  }
+  function addCard(title,value,note,at){
+    const a=make('article',undefined,'pc-metric');
+    a.append(make('h4',title),make('p',value,'pc-value'),make('p',note,'muted'));
+    if(at)a.append(make('p','측정: '+time(at),'muted'));
+    cards.append(a);
+  }
+  function log(at,kind,text){
+    records.unshift({at,kind,text});
+    if(records.length>60)records.pop();
+  }
+  function drawHistory(){
+    history.replaceChildren();
+    const rows=records.filter(r=>filter.value==='전체'||r.kind===filter.value);
+    if(!rows.length)history.append(make('p','해당 기록이 없습니다.'));
+    for(const r of rows){
+      history.append(make('p',time(r.at)+' | '+r.kind+' | '+r.text));
+    }
+  }
+  function update(data,mode){
+    const at=Date.parse(data.measuredAt);
+    const m=data.metrics || {};
+    cards.replaceChildren();
+    let available=0;
+    const current={};
+    const n=m.network;
+    if(n?.state==='ok'&&count(n.interfaceCount)&&count(n.ipv4Count)){
+      available++;
+      current.network=n.interfaceCount;
+      current.ipv4=n.ipv4Count;
+      const change=previous?.network!=null?' / 직전 대비 '+(n.interfaceCount-previous.network)+'개':'';
+      addCard('NETWORK / 네트워크',n.interfaceCount+'개','IPv4 구성 '+n.ipv4Count+'개'+change,at);
+      log(at,'조회','네트워크 인터페이스 '+n.interfaceCount+'개, IPv4 '+n.ipv4Count+'개'+change);
+    }else{
+      addCard('NETWORK / 네트워크','확인 불가',reason(n),at);
+      log(at,'확인 불가','네트워크: '+reason(n));
+    }
+    const f=m.firewall;
+    if(f?.state==='ok'&&Array.isArray(f.profiles)&&f.profiles.length===3&&names.every(n=>f.profiles.filter(p=>p?.name===n&&typeof p.enabled==='boolean').length===1)){
+      available++;
+      const active=f.profiles.filter(p=>p.enabled).length;
+      current.firewall=active;
+      current.profiles=Object.fromEntries(f.profiles.map(p=>[p.name,p.enabled]));
+      const detail=names.map(n=>n+' '+(current.profiles[n]?'켜짐':'꺼짐')).join(' / ');
+      const changes=previous?.profiles?names.filter(n=>previous.profiles[n]!==current.profiles[n]):[];
+      addCard('FIREWALL / 방화벽',active+'/3개 활성',detail+(active<3?' / 담당자 확인 필요':'')+(changes.length?' / 변경: '+changes.join(', '):''),at);
+      log(at,active<3?'주의':'조회','방화벽 '+detail+(changes.length?' / 변경: '+changes.join(', '):''));
+    }else{
+      addCard('FIREWALL / 방화벽','확인 불가',reason(f),at);
+      log(at,'확인 불가','방화벽: '+reason(f));
+    }
+    const w=m.events;
+    if(w?.state==='ok'&&count(w.warningCount)&&count(w.errorCount)&&w.warningCount+w.errorCount<=5000&&w.sampleLimit===5000&&typeof w.truncated==='boolean'){
+      available++;
+      current.warning=w.warningCount;
+      current.error=w.errorCount;
+      current.partial=w.truncated;
+      const note='최근 24시간 System / Application'+(w.truncated?' / 일부 집계':'');
+      const comparable=previous?.warning!=null&&!previous.partial&&!w.truncated;
+      addCard('SYSTEM LOG / 경고',w.warningCount+'건',note+(comparable?' / 직전 집계 대비 '+(w.warningCount-previous.warning)+'건':''),at);
+      addCard('ERROR LOG / 오류',w.errorCount+'건',note+(comparable?' / 직전 집계 대비 '+(w.errorCount-previous.error)+'건':''),at);
+      log(at,w.truncated?'주의':'조회','Windows 경고 '+w.warningCount+'건 / 오류 '+w.errorCount+'건'+(w.truncated?' / 일부 집계':''));
+    }else{
+      addCard('SYSTEM LOG / 경고','확인 불가',reason(w),at);
+      addCard('ERROR LOG / 오류','확인 불가',reason(w),at);
+      log(at,'확인 불가','Windows 기록: '+reason(w));
+    }
+    status.textContent='PC 실측 '+available+'/3개 항목 조회'+(available===3?' 성공':available===0?' 확인 불가':' / 부분 결과')+' | '+time(at);
+    connection.textContent=mode==='disconnected'?'SDP 미연결':mode==='demo'?'SDP 예제 모드 (실제 연결 아님)':mode==='connected'?'SDP 연결 모드 (실제 통신 별도 확인 필요)':'SDP 연결 상태: 확인 불가';
+    log(at,mode==='disconnected'?'주의':'조회',connection.textContent);
+    previous=current;
+    drawHistory();
+  }
+  function fail(message){
+    cards.replaceChildren();
+    for(const title of ['NETWORK / 네트워크','FIREWALL / 방화벽','SYSTEM LOG / 경고','ERROR LOG / 오류']){
+      addCard(title,'확인 불가',message);
+    }
+    status.textContent='PC 조회 확인 불가: '+message;
+    connection.textContent='SDP 연결 상태: 이번 조회에서 확인 불가';
+    previous=null;
+    log(Date.now(),'확인 불가','조회 시도 실패: '+message);
+    drawHistory();
+  }
+  filter.addEventListener('change',drawHistory);
+  root.append(make('h3','SECURITY OVERVIEW / 통합 보안 현황'),make('p','학생 구현 / 기존 제공 API 활용'),status,connection,cards,make('p','Windows 경고 및 오류 건수는 침해 사고나 공격 탐지 결과가 아닙니다. 최근 24시간 이동 구간의 집계 차이는 새 사건 수와 다릅니다.'),make('p','보안 설정 읽기 전용 / 관리자 권한 상승 없음'),make('h4','SECURITY TIMELINE / 보안 상태 기록'),filter,history,make('p','측정 기록은 현재 브라우저 탭에만 유지됩니다.'));
+  drawHistory();
+  return {root,update,fail};
 }
