@@ -1,6 +1,6 @@
 // 이 파일은 학생이 같은 프로젝트에서 이어서 구현합니다.
 // 제공 UI를 받은 것만으로 단계 완료를 인정하지 않습니다.
-export function createStudentView() {
+function createStage22StudentView() {
   return {
     renderIdentity(input) { const root=document.createElement('div'); const {me,devices,sessions}=input??{}; const dl={compliant:'보안 기준 충족',noncompliant:'보안 기준 미충족',unknown:'확인 불가'}; const sl={active:'활성',expired:'만료',revoked:'철회됨',unknown:'확인 불가'}; const text=v=>typeof v==='string'&&v.trim()?v:'확인 불가'; function add(p,t,v){const e=document.createElement(t);e.textContent=v;p.appendChild(e);return e;} function section(title,r,draw){const a=document.createElement('section');root.appendChild(a);add(a,'h4',title);const modes={connected:'연결됨',demo:'예제 자료 (실제 연결 아님)',disconnected:'연결 없음',unknown:'확인 불가'};add(a,'p','연결 모드: '+(modes[r?.mode]??'확인 불가')+' ('+text(r?.mode)+')');if(r?.status==='loading'){add(a,'p','불러오는 중');}else if(r?.status==='error'){add(a,'p','연결 실패: '+text(r?.error?.message));}else if(r?.status==='ok'){draw(a,r.data);}else{add(a,'p','확인 불가');}} section('현재 로그인 사용자·기기·세션',me,(a,d)=>{add(a,'p','사용자 이름: '+text(d?.user?.label));add(a,'p','사용자 ID: '+text(d?.user?.id));add(a,'p','현재 기기: '+text(d?.device?.label));add(a,'p','기기 ID: '+text(d?.device?.id));add(a,'p','기기 상태: '+((dl[d?.device?.status]??'확인 불가')+' ('+text(d?.device?.status)+')'));add(a,'p','세션 ID: '+text(d?.session?.id));add(a,'p','세션 상태: '+((sl[d?.session?.status]??'확인 불가')+' ('+text(d?.session?.status)+')'));});section('내 기기 목록',devices,(a,d)=>{if(!Array.isArray(d)){add(a,'p','확인 불가 (응답 형식 불일치)');return;}if(!d.length)add(a,'p','조회된 기기 없음');for(const x of d)add(a,'p',text(x?.label)+' / ID: '+text(x?.id)+' / '+((dl[x?.status]??'확인 불가')+' ('+text(x?.status)+')'));});section('내 세션 목록',sessions,(a,d)=>{if(!Array.isArray(d)){add(a,'p','확인 불가 (응답 형식 불일치)');return;}if(!d.length)add(a,'p','조회된 세션 없음');for(const x of d)add(a,'p','세션 ID: '+text(x?.id)+' / '+((sl[x?.status]??'확인 불가')+' ('+text(x?.status)+')'));});return root;},
     renderDecision(input) { const {status,mode,data,error,appId}=input??{};const root=document.createElement('section');const text=v=>typeof v==='string'&&v.trim()?v:'확인 불가';function add(t,v){const e=document.createElement(t);e.textContent=v;root.appendChild(e);}add('h4','업무 앱 접근 판정');const modes={connected:'연결됨',demo:'예제 자료 (실제 연결 아님)',disconnected:'연결 없음',unknown:'확인 불가'};add('p','연결 모드: '+(modes[mode]??'확인 불가'));add('p','업무 앱 ID: '+text(appId??data?.appId));if(status==='idle'){add('p','앱을 골라 접속을 요청하세요');return root;}if(status==='loading'){add('p','판정 확인 중');return root;}if(status==='error'){add('p','요청 실패: '+text(error?.message));add('p','접근 거부 판정이 아닙니다. 판정 확인 불가(unknown)');return root;}if(status!=='ok'){add('p','판정 확인 불가(unknown)');return root;}const labels={allow:'접근 허용(allow)',deny:'접근 거부(deny)',challenge:'추가 인증 또는 확인 필요(challenge)',unknown:'판정 확인 불가(unknown)'};const raw=data?.decision;const decision=Object.hasOwn(labels,raw)?raw:'unknown';add('p','판정: '+labels[decision]);add('p','원래 코드: '+text(raw));add('p','판정 이유: '+text(data?.reason));add('p','판정 시각: '+text(data?.checkedAt));if(decision==='allow')add('p','정책상 접근 허용이며 실제 앱 접속 성공을 보장하지 않습니다.');if(decision==='challenge')add('p','추가 확인 절차를 이 앱이 대신 수행하지 않습니다.');if(decision==='unknown')add('p','접근이 허용된 것으로 판단할 수 없습니다.');return root; },
@@ -10,5 +10,156 @@ export function createStudentView() {
     renderAiConnection(input){const {status,mode,data,error,checkedAt}=input??{};const root=document.createElement('section');const txt=v=>typeof v==='string'&&v.trim()?v:'확인 불가';function add(t,v){const n=document.createElement(t);n.textContent=v;root.appendChild(n);}add('h4','알레프게이트 AI 연결 상태');add('p','연결 모드: '+txt(mode));const retry='다시 점검하려면 현재 API 연결 점검 버튼을 직접 누르세요. 자동 재요청하지 않습니다.';if(status==='idle')add('p','AI 연결 점검 전');else if(status==='loading')add('p','AI 연결 점검 중');else if(status==='ok'&&data?.transportChecked===true&&['test','verified'].includes(data.audienceAuthorization)){add('p',data.audienceAuthorization==='test'?'시험 연결 점검(test) - 실제 앱 권한 승인 아님':'앱 권한 확인 후 점검(verified)');add('p','응답 모델 수(modelCount): '+(Number.isInteger(data.modelCount)?data.modelCount:'확인 불가'));add('p','점검 시각(checkedAt): '+txt(checkedAt));add('p','연결 점검 결과이며 사건 설명은 아직 실행하지 않았습니다.');if(data.audienceAuthorization==='test')add('p','실제 이용 권한은 담당자에게 확인하세요.');}else if(status==='error'){const c=txt(error?.code);add('p','AI 연결 점검 실패');add('p','오류 코드: '+c);add('p',txt(error?.message));let guide;if(c==='NATIVE_HOST_DISABLED')guide='공식 실행 도구(start-alekov.ps1)와 시작 틀 0.2.21을 확인하세요.';else if(c.includes('PROVISIONING')||c.includes('UNVERIFIED'))guide='권한 준비 중 또는 확인 불가입니다. 담당자에게 계정 연결과 앱 권한을 확인하세요.';else if(c.includes('AUTH')||c.includes('ACCESS_BLOCKED'))guide='인증 실패 또는 접근 제한입니다. 계정 연결과 앱 권한을 담당자에게 확인하세요.';else if(c.includes('SESSION_CLOSED'))guide='현재 AI 이용 시간이 아닙니다. 이용 시간을 확인하세요.';else if(c.includes('BUDGET')||c.includes('LIMIT_REACHED'))guide='사용량 또는 이용 한도에 도달했습니다. 담당자에게 확인하세요.';else if(c.includes('CANCEL'))guide='요청 취소됨. 이전 결과는 현재 결과가 아닙니다.';else if(c.includes('MODEL'))guide='사용 가능한 모델을 확인할 수 없습니다. 담당자에게 모델 허용 설정을 확인하세요.';else if(c.includes('TIMEOUT'))guide='응답 시간 초과입니다. 잠시 뒤 직접 다시 점검하세요.';else if(c.includes('RATE_LIMIT')||c.includes('NETWORK'))guide='요청 제한 또는 네트워크 오류입니다. 잠시 뒤 직접 다시 점검하세요.';else guide='연결 확인 불가입니다. 담당자에게 확인하세요.';add('p',guide);}else add('p','AI 연결 결과 확인 불가');add('p',retry);return root;},
     renderExplanation(input){const {event,explanation,checkedAt}=input??{};const root=document.createElement('section');const txt=v=>typeof v==='string'&&v.trim()?v:'확인 불가';function add(t,v){const n=document.createElement(t);n.textContent=v;root.appendChild(n);}function fail(reason,code){add('p','AI 설명 실패: '+reason);if(code)add('p','오류 코드: '+code);add('p','기록은 그대로입니다. AI 설명 실패는 기존 보안 기록을 변경하지 않습니다.');return root;}add('h4','AI 설명(참고용)');if(explanation?.status==='error'){const code=txt(explanation.error?.code);if(code==='ON_AI_INVALID_INPUT')add('p','사건 근거 또는 규칙이 부족하거나 확인할 수 없습니다.');if(code==='ON_AI_INVALID_OUTPUT')add('p','근거 불일치 또는 응답 형식 확인 불가. 실행되었다고 주장하는 설명은 사용할 수 없습니다.');return fail(txt(explanation.error?.message),code);}if(!event){add('p','보안 기록에서 기록을 먼저 고르세요.');return root;}if(explanation?.status==='loading'){add('p','사건 ID: '+txt(event.id));add('p','설명 요청 중');return root;}if(explanation?.status==='idle'){add('p','사건 설명은 아직 실행하지 않았습니다.');return root;}if(explanation?.status!=='ok')return fail('설명 확인 불가');const d=explanation.data;if(!d||typeof d.summary!=='string'||!d.summary.trim()||!event.id)return fail('설명 자료 부족');if(d.executed!==false||d.requiresHumanConfirmation!==true)return fail('이미 실행했다고 주장하거나 사람 확인을 보장하지 않는 설명은 사용할 수 없습니다.');if(!Array.isArray(event.evidence)||!event.evidence.length||!Array.isArray(event.rules)||!event.rules.length||!Array.isArray(d.evidenceIds)||!d.evidenceIds.length)return fail('근거 또는 규칙 부족');const evidence=new Map(event.evidence.map(e=>[e.id,e.text]));const refs=ids=>Array.isArray(ids)&&ids.length>0&&new Set(ids).size===ids.length&&ids.every(id=>evidence.has(id));if(!refs(d.evidenceIds)||d.evidenceIds.length!==evidence.size)return fail('근거가 현재 사건과 맞지 않습니다. 근거 ID 불일치 또는 누락');if(!Array.isArray(d.proposals)||!Array.isArray(event.supportedActions)||!d.proposals.every(p=>event.supportedActions.includes(p.action)&&refs(p.evidenceIds)&&typeof p.reason==='string'&&p.reason.trim()))return fail('제안의 근거 또는 지원 조치 불일치');root.setAttribute('data-student-explanation-event',event.id);add('p','사건 ID: '+txt(event.id));add('p','AI 요약: '+txt(d.summary));add('p','확인 시각: '+txt(checkedAt));add('h5','인용 근거(evidence)');for(const id of d.evidenceIds)add('p',id+' — '+txt(evidence.get(id)));add('h5','규칙(rules)');for(const rule of event.rules)add('p',txt(rule.id)+' — '+txt(rule.text));add('h5','현재 상태');const maps={access:{allowed:'접속 허용',denied:'접속 거부'},session:{active:'활성',expired:'만료',revoked:'철회됨'},device:{compliant:'보안 기준 충족',noncompliant:'보안 기준 미충족'}};const names={access:'접속',session:'세션',device:'기기'};const unknown=[];for(const k of Object.keys(names)){const raw=event.state?.[k]??'unknown';const known=Object.hasOwn(maps[k],raw);const line=names[k]+': '+(known?maps[k][raw]:'확인 불가')+'('+raw+')';add('p',line);if(!known)unknown.push(line);}add('h5','확인 불가 상태 목록');if(!unknown.length)add('p','없음');else for(const line of unknown)add('p',line);add('h5','AI 제안(proposals)');if(!d.proposals.length)add('p',event.supportedActions.length?'AI가 제안한 조치가 없습니다.':'연동 시스템이 지원하는 조치가 없어 제안이 없습니다(정상).');else for(const p of d.proposals){add('p','제안 조치: '+txt(p.action));add('p','이유: '+txt(p.reason));add('p','근거 ID: '+p.evidenceIds.join(', '));add('p','사람 확인이 필요하며 실행되지 않았습니다.');}add('p','AI 설명은 참고 정보입니다. 보안 조치는 실행되지 않았습니다(executed:false).');return root;},
     renderAction(input){const {status,event,actionId,target,receipt,observation,message,confirmationExpiresAt,error}=input??{};const root=document.createElement('section');function add(t,v){const n=document.createElement(t);n.textContent=v;root.appendChild(n);}function field(k,v){if(typeof v==='string'&&v.trim()||typeof v==='number'&&Number.isFinite(v))add('p',k+': '+v);}add('h4','보안 조치 처리 상태');add('p','AI 제안은 참고 정보이며 사람 확인 없이 실행되지 않습니다.');const unknown='결과 불명(unknown). 성공이나 효과 없음으로 판단하지 마세요. 연동 시스템 결과만 재조회하세요.';const mismatch=receipt&&((receipt.eventId!=null&&receipt.eventId!==event?.id)||(receipt.actionId!=null&&receipt.actionId!==actionId));if(mismatch){add('p',unknown);add('p','현재 사건 또는 조치와 접수 정보가 일치하지 않습니다.');return root;}const labels={idle:'아직 미실행(idle)',loading:'조치 준비 또는 결과 조회 중(loading)',prepared:'준비됨·미실행(prepared). 사람 확인이 필요합니다.',executing:'서버에 전달 중(executing). 결과는 아직 확인되지 않았습니다.',pending:'서버 접수·처리 중(pending). 접수 응답(ACK)은 효과 확인이 아닙니다. 결과는 아직 확인되지 않았습니다.',denied:'연동 시스템 거절(denied)',failed:'연동 시스템 처리 실패(failed)',unknown,expired:'확인 기한 지남(expired). 다시 준비하세요.',error:'요청 처리 안 됨(error)'};const confirmed=status==='succeeded'&&observation?.effectApplied===true;add('p',status==='succeeded'?(confirmed?'효과 확인(succeeded)':unknown):(Object.hasOwn(labels,status)?labels[status]:unknown));if(status==='idle'){add('p','현재 지원 조치가 없는 기록에서는 조치 준비 버튼이 표시되지 않는 것이 정상입니다.');add('p','조치 화면 취소는 이미 전달된 조치의 효과를 되돌리지 않습니다.');return root;}if(event?.id){root.setAttribute('data-student-action-event',event.id);field('사건 ID',event.id);}if(Array.isArray(event?.evidence))for(const e of event.evidence)field('근거 ID',e.id);field('조치 ID(actionId)',actionId);field('실제 대상 ID(target.id)',target?.id);field('대상 세대(generation)',target?.generation);if(receipt?.requestId){root.setAttribute('data-student-action-request',receipt.requestId);field('requestId',receipt.requestId);}field('receiptId',receipt?.receiptId);field('version',receipt?.version);if(status==='prepared')field('사람 확인 기한(confirmationExpiresAt)',confirmationExpiresAt);if(confirmed){field('관측 시각(observedAt)',observation.observedAt);add('p','effectApplied: true');}if(receipt?.replayed===true)add('p','기존 접수 결과 재사용(replayed). 새로운 집행으로 판단하지 않습니다.');if(['denied','failed','error','unknown','expired'].includes(status)){field('안내',message);field('오류 코드',error?.code);field('오류 메시지',error?.message);}add('p','사람 확인과 결과 재조회는 제공 화면의 버튼을 직접 사용하세요. 중복 집행하거나 자동 재요청하지 않습니다.');add('p','조치 화면 취소는 이미 전달된 효과를 되돌리는 기능이 아닙니다.');return root;},
+  };
+}
+
+
+function createPcTrendPanel(api) {
+  const make = (tag, text, cls) => {
+    const e = document.createElement(tag);
+    if (text !== undefined) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  };
+  const root = make('section');
+  const button = make('button', '추이 측정 추가', 'btn');
+  button.type = 'button';
+  const status = make('p', '아직 측정하지 않았습니다.');
+  status.setAttribute('role', 'status');
+  const cards = make('div', undefined, 'pc-metrics');
+  const graph = make('div');
+  const history = make('div');
+  const records = [];
+  const keys = ['cpu','memory','disk','firewall'];
+  const titles = ['CPU 사용률','메모리 사용률','디스크 여유','Windows 방화벽'];
+  const names = ['Domain','Private','Public'];
+  const valid = n => typeof n === 'number' && Number.isFinite(n) && n >= 0;
+  const pct = n => n.toFixed(1) + '%';
+  const gib = n => (n / 1024 ** 3).toFixed(1) + ' GiB';
+  const time = n => new Date(n).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}) + ' KST';
+  const reasons = {
+    permission_denied:'읽기 권한 부족',
+    unsupported:'지원하지 않는 운영체제',
+    timeout:'조회 시간 초과',
+    query_failed:'조회 실패',
+    invalid_response:'응답 형식 오류'
+  };
+  function metric(k,m) {
+    const bad = {v:null,text:'확인 불가',note:reasons[m?.reason] || '조회값 또는 단위 확인 불가'};
+    if (m?.state !== 'ok') return bad;
+    if (k === 'cpu' && valid(m.usagePercent) && m.usagePercent <= 100)
+      return {v:m.usagePercent,text:pct(m.usagePercent),note:'CPU 사용률'};
+    if (k === 'memory' && valid(m.usedBytes) && valid(m.totalBytes) && m.totalBytes > 0 && m.usedBytes <= m.totalBytes) {
+      const v = 100*m.usedBytes/m.totalBytes;
+      return {v,text:pct(v),note:gib(m.usedBytes)+' / '+gib(m.totalBytes)+(v>=85?' · 사용량 높음':'')};
+    }
+    if (k === 'disk' && valid(m.freeBytes) && valid(m.totalBytes) && m.totalBytes > 0 && m.freeBytes <= m.totalBytes) {
+      const v = 100*m.freeBytes/m.totalBytes;
+      return {v,text:pct(v),note:gib(m.freeBytes)+' 여유'+(v<10?' · 공간 부족':'')};
+    }
+    if (k === 'firewall' && Array.isArray(m.profiles) && m.profiles.length === 3 && names.every(n=>m.profiles.filter(p=>p?.name===n && typeof p.enabled==='boolean').length===1)) {
+      const v = m.profiles.filter(p=>p.enabled).length;
+      return {v,text:v+' / 3개 켜짐',note:m.profiles.map(p=>p.name+' '+(p.enabled?'켜짐':'꺼짐')).join(' · ')+(v<3?' · 담당자 확인':'')};
+    }
+    return bad;
+  }
+  function show(record, message) {
+    cards.replaceChildren();
+    keys.forEach((k,i)=>{
+      const m = record?.metrics[k] || {v:null,text:'확인 불가',note:message};
+      const a = make('article',undefined,'pc-metric');
+      a.dataset.state = m.v===null?'unavailable':'measured';
+      a.append(make('h4',titles[i]),make('p',m.text,'pc-value'),make('p',m.note,'muted'));
+      if (record) a.append(make('p','측정: '+time(record.at),'muted'));
+      const prev = records.at(-2)?.metrics[k];
+      if (record && m.v!==null && prev?.v!=null) {
+        const delta=m.v-prev.v;
+        a.append(make('p','직전 대비 '+(delta>0?'+':'')+delta.toFixed(1)+(k==='firewall'?'개':'%p')));
+      }
+      cards.append(a);
+    });
+  }
+  function draw() {
+    graph.replaceChildren(make('h4','CPU · 메모리 실측 추이 (%)'));
+    if (records.length<2) graph.append(make('p','두 번 이상 측정하면 그래프가 표시됩니다.'));
+    else {
+      const ns='http://www.w3.org/2000/svg';
+      const svg=document.createElementNS(ns,'svg');
+      svg.setAttribute('viewBox','0 0 600 210');
+      svg.setAttribute('width','100%');
+      svg.setAttribute('role','img');
+      svg.setAttribute('aria-label','CPU 및 메모리 실측 추이. 상세 값은 측정 기록에 표시.');
+      const el=(tag,attrs,text)=>{
+        const e=document.createElementNS(ns,tag);
+        Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,String(v)));
+        if(text!==undefined)e.textContent=text;
+        svg.append(e);
+      };
+      const start=records[0].at,end=records.at(-1).at;
+      const x=r=>48+530*(r.at-start)/Math.max(1,end-start);
+      const y=v=>175-v*1.5;
+      for(const v of [0,25,50,75,100]){
+        el('line',{x1:48,x2:578,y1:y(v),y2:y(v),stroke:'currentColor','stroke-opacity':0.2});
+        el('text',{x:40,y:y(v)+4,'text-anchor':'end',fill:'currentColor','font-size':11},v+'%');
+      }
+      for(const [k,color] of [['cpu','#0284c7'],['memory','#d97706']]){
+        let prev=null;
+        for(const r of records){
+          const v=r.metrics[k].v;
+          if(v===null){prev=null;continue;}
+          if(prev)el('line',{x1:x(prev),y1:y(prev.metrics[k].v),x2:x(r),y2:y(v),stroke:color,'stroke-width':2});
+          el('circle',{cx:x(r),cy:y(v),r:3,fill:color});
+          prev=r;
+        }
+      }
+      graph.append(svg,make('p','파란색: CPU · 주황색: 메모리 · 실제 측정값만 표시'));
+    }
+    history.replaceChildren(make('h4','최근 측정 기록 '+records.length+'/60개'));
+    for(const r of [...records].reverse()){
+      history.append(make('p',time(r.at)+' | '+keys.map((k,i)=>titles[i]+' '+r.metrics[k].text).join(' · ')));
+    }
+  }
+  button.addEventListener('click',async()=>{
+    if(button.disabled)return;
+    button.disabled=true;
+    status.textContent='실측 조회 중';
+    show(null,'조회 중');
+    try{
+      const result=await api.get('/api/pc/status');
+      if(result?.ok!==true)throw Error(result?.error?.code || '조회 실패');
+      const d=result.data;
+      const at=Date.parse(d?.measuredAt);
+      if(d?.schema!=='aleph.on.pc-status.v1'||d.source!=='local-pc'||!Number.isFinite(at)||Math.abs(Date.now()-at)>60000)throw Error('측정 출처 또는 시각 확인 불가');
+      if(records.length&&at<=records.at(-1).at)throw Error('새 측정값 확인 불가');
+      const record={at,metrics:Object.fromEntries(keys.map(k=>[k,metric(k,d.metrics?.[k])]))};
+      records.push(record);
+      if(records.length>60)records.shift();
+      status.textContent='실측 '+time(at)+' · '+(keys.some(k=>record.metrics[k].v===null)?'부분 조회':'4개 항목 조회 성공')+' · 보안 안전 판정 아님';
+      show(record);
+      draw();
+    }catch(e){
+      status.textContent='이번 조회 확인 불가: '+e.message;
+      show(null,e.message);
+    }finally{button.disabled=false;}
+  });
+  root.append(make('h3','PC 상태 변화 추이 · 학생 구현'),make('p','기존 제공 API를 활용한 수동 실측 비교입니다.'),button,status,cards,graph,history,make('p','기록은 현재 브라우저 탭에만 저장되며 새로고침하면 초기화됩니다.'));
+  show(null,'아직 측정하지 않음');
+  draw();
+  return root;
+}
+
+export function createStudentView(options = {}) {
+  const base = createStage22StudentView();
+  if(typeof options.api?.get !== 'function') return base;
+  let panel;
+  const original = base.renderStatus.bind(base);
+  return {
+    ...base,
+    renderStatus(input) {
+      const output = original(input);
+      panel ??= createPcTrendPanel(options.api);
+      output.prepend(panel);
+      return output;
+    }
   };
 }
